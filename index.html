@@ -435,7 +435,7 @@ function framing(){
   }
   const t = new THREE.Vector3(0, 0, 0);
   if (topView) return [new THREE.Vector3(0, H_FULL + Math.max(AP_D/2/Math.tan(effV/2), AP_W/2/Math.tan(effH/2))*1.06, 0.01), t];
-  return [HOME_DIR.clone().multiplyScalar(fitSphere(Math.hypot(AP_W, AP_D, 2.6)/2 * 0.92)), t];
+  return [HOME_DIR.clone().multiplyScalar(fitSphere(Math.hypot(AP_W, AP_D, 2.6)/2 * 1.05)), t];
 }
 function flyTo(){
   userMoved = false;
