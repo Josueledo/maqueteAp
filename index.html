@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#d8d8d4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Maquete 3D do apartamento</title>
-<meta name="claude:search" content="Maquete 3D interativa de um apartamento de dois dormitórios, montada a partir da planta baixa com as medidas reais. Dá para andar pela casa em primeira pessoa com um joystick, ver em planta, e editar os móveis: arrastar, girar, trocar a cor, duplicar, excluir e adicionar do catálogo. Parece um simulador de decoração ou planejador de ambientes, pensado para celular.">
+<meta name="claude:search" content="Maquete 3D interativa de um apartamento de dois dormitórios, montada a partir da planta baixa com as medidas reais. Dá para andar pela casa em primeira pessoa com um joystick, ver em planta, e editar os móveis: arrastar, girar, trocar a cor, duplicar, excluir e adicionar do catálogo, pintar paredes e ligar um modo realista com reflexos e céu. Parece um simulador de decoração ou planejador de ambientes, pensado para celular.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -82,11 +82,13 @@ body:not([data-mode=orbit]) #labels{display:none}
 .rooms button,.pill{flex:none;scroll-snap-align:start;height:38px;padding:0 14px;border:0;border-radius:19px;background:var(--bg);font-size:13px;font-weight:500;box-shadow:0 2px 8px rgba(0,0,0,.12);display:inline-flex;align-items:center;gap:6px}
 .rooms button.on,.pill.acc{background:var(--acc);color:#111}
 .pill svg{width:18px;height:18px}
-.bar{width:min(100%,560px);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;background:var(--bg);border-radius:20px;box-shadow:var(--sh);padding:6px}
+.bar{width:min(100%,640px);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;background:var(--bg);border-radius:20px;box-shadow:var(--sh);padding:6px}
 .bar button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:4px 2px;border-radius:14px;font-size:11px;font-weight:500;line-height:1.1;text-align:center}
 .bar button svg{width:22px;height:22px}
 .bar button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 @media (min-width:700px){.bar button{font-size:12px}}
+@media (max-width:380px){.bar{padding:4px}.bar button{font-size:10px}.bar button svg{width:20px;height:20px}}
+body[data-mode=paint] .bar{display:none}
 body[data-mode=edit] .rooms,body[data-mode=edit] .bar,body[data-mode=walk] .bar{display:none}
 body[data-mode=walk] .rooms .all{display:none}
 </style>
@@ -97,7 +99,8 @@ body[data-mode=walk] .rooms .all{display:none}
     <button id="bWalk"><svg viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2-6 3 3v3M8 12l2.5-4.5h3L16 11l2.5 1M12.5 7.5L11 14"/></svg><span>Andar</span></button>
     <button id="bView" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 12h8V4M12 12v8"/></svg><span>Planta</span></button>
     <button id="bEdit"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-2.5 2.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/></svg><span>Móveis</span></button>
-    <button id="bWalls" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 20v-6h14v6M5 14V8h14v6"/></svg><span>Paredes baixas</span></button>
+    <button id="bPaint"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="14" height="6" rx="1.5"/><path d="M18 6h2v5h-8v3"/><rect x="10.5" y="14" width="3" height="7" rx="1"/></svg><span>Pintar</span></button>
+    <button id="bReal" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Realista</span></button>
     <button id="bClean" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.6"/></svg><span>Só maquete</span></button>
     <button id="bMore" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span>Mais</span></button>
   </div>
@@ -116,7 +119,7 @@ body:not([data-mode=walk]) .walkp{display:none}
 
 <style>
 .editp{width:min(100%,560px);background:var(--bg);border-radius:20px;box-shadow:var(--sh);padding:12px;display:flex;flex-direction:column;gap:10px}
-body:not([data-mode=edit]) .editp{display:none}
+body:not([data-mode=edit]) .editp:not(.paintp){display:none}
 .ehead{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .ehead b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ehead small{display:block;color:var(--mute);font-size:12px;font-weight:400}
@@ -151,6 +154,28 @@ body:not([data-mode=edit]) .editp{display:none}
       <button id="eReset">Restaurar original</button>
     </div>
   </div>
+
+<style>
+body:not([data-mode=paint]) .paintp{display:none}
+.paintp .sw button{width:38px;height:38px}
+.cust{flex:none;position:relative;width:38px;height:38px;border-radius:50%;border:2px dashed var(--mute);display:grid;place-items:center;overflow:hidden}
+.cust input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
+.cust svg{width:18px;height:18px}
+</style>
+  <div class="editp paintp" role="region" aria-label="Pintar paredes">
+    <div class="ehead">
+      <b id="pName">Toque nas paredes<small>Toque de novo para tirar da seleção</small></b>
+      <button class="pill acc" id="pDone">Concluir</button>
+    </div>
+    <div class="sw" id="pCol" aria-label="Cores de tinta"></div>
+    <div class="erow">
+      <button id="pRoom">Cômodo inteiro</button>
+      <button id="pClear" disabled>Limpar seleção</button>
+      <button id="pOrig" disabled>Cor original</button>
+      <button id="pUndo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>Desfazer</button>
+      <button id="pReset">Tirar todas as cores</button>
+    </div>
+  </div>
 </div>
 
 <style>
@@ -172,9 +197,10 @@ body:not([data-mode=edit]) .editp{display:none}
 .exit{position:fixed;right:calc(var(--sr) + 14px);bottom:calc(var(--sb) + 14px);display:none;opacity:.7}
 body.clean .ui,body.clean #labels{opacity:0;pointer-events:none;visibility:hidden}
 body.clean .exit{display:grid}
-@media (max-height:480px) and (orientation:landscape){.ttl p{display:none}.dock{flex-direction:row;align-items:flex-end}.rooms{flex:1}.bar{width:auto;grid-template-columns:repeat(6,58px)}.editp{width:min(560px,70vw)}.info{max-height:60vh;overflow:auto}.sheet{max-height:90vh}}
+@media (max-height:480px) and (orientation:landscape){.ttl p{display:none}.dock{flex-direction:row;align-items:flex-end}.rooms{flex:1}.bar{width:auto;grid-template-columns:repeat(7,56px)}.editp{width:min(560px,70vw)}.info{max-height:60vh;overflow:auto}.sheet{max-height:90vh}}
 </style>
 <div class="more ui" id="more" hidden>
+  <button id="bWalls" aria-pressed="false">Paredes baixas</button>
   <button id="bDims" aria-pressed="true">Medidas nos cômodos</button>
   <button id="bFurn" aria-pressed="true">Mostrar móveis</button>
   <button id="bSpin" aria-pressed="false">Girar sozinha</button>
@@ -184,13 +210,14 @@ body.clean .exit{display:grid}
   <div class="cat" id="cat"></div>
 </div>
 <div class="dlg" id="dlg" hidden role="alertdialog" aria-label="Restaurar">
-  <div><p>Voltar todos os móveis para a posição original da planta? As suas mudanças serão perdidas.</p>
+  <div><p id="dMsg">Voltar todos os móveis para a posição original da planta? As suas mudanças serão perdidas.</p>
   <nav><button class="pill" id="dNo">Cancelar</button><button class="pill acc" id="dYes">Restaurar</button></nav></div>
 </div>
 <button class="ib exit" id="bExit" aria-label="Mostrar controles"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
 <script>
 {
 // ---------- escala: o desenho tem ~106 px por metro (3,15 m = 335 px) ----------
@@ -216,7 +243,7 @@ controls.minDistance = 1.5; controls.maxDistance = 40;
 controls.rotateSpeed = 0.7; controls.zoomSpeed = 0.9; controls.screenSpacePanning = true;
 controls.autoRotateSpeed = 1.1;
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0xb8b2a6, 0.75));
+const hemi = new THREE.HemisphereLight(0xffffff, 0xb8b2a6, 0.75); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff4e0, 0.85);
 sun.position.set(-6, 12, -4);
 sun.castShadow = true;
@@ -288,12 +315,14 @@ const ROOMS = [
   {n:'Sacada', d:'2,40 × 1,06 m', r:[432,65,698,195], f:'tile', at:[520,150]},
   {n:'Cozinha e serviço', d:'1,94 + 2,55 m', r:[218,778,590,968], f:'tile', at:[400,840]}
 ];
+const floorList = [];
 for (const rm of ROOMS) {
   for (const [x1,y1,x2,y2] of [rm.r, ...(rm.extra||[])]) {
     const w = (x2-x1)*S, d = (y2-y1)*S;
     const m = floorMat[rm.f].clone();
     m.map = floorMat[rm.f].map.clone(); m.map.needsUpdate = true;
     m.map.repeat.set(w/(rm.f==='wood'?1.6:1.2), d/(rm.f==='wood'?1.6:1.2));
+    floorList.push(m);
     const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m);
     p.rotation.x = -Math.PI/2;
     p.position.set(X((x1+x2)/2), 0.002, Z((y1+y2)/2));
@@ -323,37 +352,68 @@ const WALLS = [
 const RAILS = [[432,65,698,65],[698,65,698,195]];
 const wallGroup = new THREE.Group(); scene.add(wallGroup);
 let colliders = [];
-let wallH = H_FULL;
+let wallH = H_FULL, realistic = false;
 
-function seg(horiz, fixed, a, b, t, y0, h, m){
+// pintura: cada face de parede é identificada por "parede + lado + cômodo"
+const WALL_C = '#f4f2ee', KEYP = 'maqueteAp.pintura.v1';
+let paint = {};
+try { paint = JSON.parse(localStorage.getItem(KEYP)) || {}; } catch(e){}
+const faceMats = {};
+const faceMat = id => faceMats[id] || (faceMats[id] = new THREE.MeshStandardMaterial({color: paint[id] || WALL_C, roughness:.92}));
+const RECTS = ROOMS.flatMap((rm, i) => [rm.r, ...(rm.extra||[])].map(r => [i, r]));
+function roomAt(px, py){ for (const [i,[a,b,c,d]] of RECTS) if (px > a && px < c && py > b && py < d) return i; return -1; }
+mat.base = M(0xfbfbf9);
+
+function seg(horiz, fixed, a, b, t, y0, h, wi){
   if (h <= 0.001 || b - a <= 0.5) return;
   const g = horiz ? [a, fixed - t/2, b, fixed + t/2] : [fixed - t/2, a, fixed + t/2, b];
-  box(g[0], g[1], g[2], g[3], y0, h, m, wallGroup);
+  const mid = (a + b)/2, off = t/2 + 6;
+  const rm = horiz ? [roomAt(mid, fixed - off), roomAt(mid, fixed + off)] : [roomAt(fixed - off, mid), roomAt(fixed + off, mid)];
+  const idM = wi + '-' + rm[0], idP = wi + '+' + rm[1];
+  const mats = Array(6).fill(mat.wall);
+  const iM = horiz ? 5 : 1, iP = horiz ? 4 : 0;
+  mats[iM] = faceMat(idM); mats[iP] = faceMat(idP);
+  const mesh = box(g[0], g[1], g[2], g[3], y0, h, mats, wallGroup);
+  mesh.userData.faces = {[iM]: idM, [iP]: idP};
   if (y0 + h >= wallH - 0.001) box(g[0], g[1], g[2], g[3], y0 + h, 0.01, mat.wallTop, wallGroup, false);
-  if (y0 < 0.01) colliders.push([X(g[0]), Z(g[1]), X(g[2]), Z(g[3])]);
+  if (y0 < 0.01) {
+    colliders.push([X(g[0]), Z(g[1]), X(g[2]), Z(g[3])]);
+    if (realistic) for (const [k, sgn] of [[0,-1],[1,1]]) if (rm[k] >= 0) {
+      const f1 = fixed + sgn*t/2, f2 = f1 + sgn*1.4;
+      const q = horiz ? [a, Math.min(f1,f2), b, Math.max(f1,f2)] : [Math.min(f1,f2), a, Math.max(f1,f2), b];
+      box(q[0], q[1], q[2], q[3], 0, 0.08, mat.base, wallGroup, false);
+    }
+  }
 }
 function buildWalls(){
   while (wallGroup.children.length) { const c = wallGroup.children.pop(); c.geometry.dispose(); }
   colliders = [];
-  for (const [x1,y1,x2,y2,t,gaps] of WALLS) {
+  WALLS.forEach(([x1,y1,x2,y2,t,gaps], wi) => {
     const horiz = y1 === y2, fixed = horiz ? y1 : x1;
     const ext = t >= 14 ? t/2 : 0;
     let cur = (horiz ? Math.min(x1,x2) : Math.min(y1,y2)) - ext;
     const e2 = (horiz ? Math.max(x1,x2) : Math.max(y1,y2)) + ext;
+    // quebra a parede onde muda o cômodo, para pintar cada cômodo separado
+    const cuts = [...new Set(RECTS.flatMap(([, r]) => horiz ? [r[0], r[2]] : [r[1], r[3]]))].filter(v => v > cur + 1 && v < e2 - 1).sort((p,q) => p - q);
+    const run = (a, b, y0, h) => {
+      let s0 = a;
+      for (const c of cuts) if (c > a && c < b) { seg(horiz, fixed, s0, c, t, y0, h, wi); s0 = c; }
+      seg(horiz, fixed, s0, b, t, y0, h, wi);
+    };
     for (const [ga, gb, ty] of [...gaps].sort((p,q)=>p[0]-q[0])) {
-      seg(horiz, fixed, cur, ga, t, 0, wallH, mat.wall);
+      run(cur, ga, 0, wallH);
       const sill = ty === 'w' ? 1.0 : ty === 's' ? 1.6 : 0;
       const head = ty === 'g' ? 2.2 : 2.1;
-      seg(horiz, fixed, ga, gb, t, 0, Math.min(sill, wallH), mat.wall);
-      if (wallH > head) seg(horiz, fixed, ga, gb, t, head, wallH - head, mat.wall);
+      run(ga, gb, 0, Math.min(sill, wallH));
+      if (wallH > head) run(ga, gb, head, wallH - head);
       if (ty !== 'd' && wallH > sill) {
         const g = horiz ? [ga, fixed-2, gb, fixed+2] : [fixed-2, ga, fixed+2, gb];
         box(g[0], g[1], g[2], g[3], sill, Math.min(head, wallH) - sill, mat.glass, wallGroup, false);
       }
       cur = gb;
     }
-    seg(horiz, fixed, cur, e2, t, 0, wallH, mat.wall);
-  }
+    run(cur, e2, 0, wallH);
+  });
   box(158, 330, 162, 486, 0, Math.min(2.0, wallH), mat.glass, wallGroup, false);
   colliders.push([X(156), Z(330), X(164), Z(486)]);
   for (const [x1,y1,x2,y2] of RAILS) {
@@ -365,10 +425,61 @@ function buildWalls(){
     box(r[0], r[1], r[2], r[3], 0, 0.12, mat.rail, wallGroup);
     colliders.push([X(r[0]), Z(r[1]), X(r[2]), Z(r[3])]);
   }
-  // fora do apartamento pela porta de entrada
   colliders.push([X(590), Z(900), X(700), Z(990)]);
+  if (selFaces) for (const id of selFaces) faceMat(id).emissive.setHex(0x4a4200);
 }
+let selFaces = null;
 buildWalls();
+
+// ---------- extras do modo realista: céu, chão externo, teto e luzes ----------
+const skyTex = canvasTex(8, 256, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h);
+  gr.addColorStop(0, '#4f86c6'); gr.addColorStop(.42, '#b9d4ea'); gr.addColorStop(.5, '#eef0ea'); gr.addColorStop(.52, '#a9a594'); gr.addColorStop(1, '#6f6b5e');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+}, 1, 1);
+skyTex.mapping = THREE.EquirectangularReflectionMapping;
+const outside = new THREE.Group(); outside.visible = false; scene.add(outside);
+{
+  const gr = new THREE.Mesh(new THREE.CircleGeometry(40, 48), new THREE.MeshStandardMaterial({color:0x7d8f5c, roughness:1}));
+  gr.rotation.x = -Math.PI/2; gr.position.y = -0.27; gr.receiveShadow = true; outside.add(gr);
+  const walk = new THREE.Mesh(new THREE.PlaneGeometry(9, 12), new THREE.MeshStandardMaterial({color:0xc9c5bb, roughness:.9}));
+  walk.rotation.x = -Math.PI/2; walk.position.y = -0.26; walk.receiveShadow = true; outside.add(walk);
+}
+const ceil = new THREE.Group(); ceil.visible = false; scene.add(ceil);
+const lamps = new THREE.Group(); lamps.visible = false; scene.add(lamps);
+{
+  const cm = new THREE.MeshStandardMaterial({color:0xfafaf8, roughness:1, side:THREE.DoubleSide});
+  const em = new THREE.MeshStandardMaterial({color:0xffffff, emissive:0xfff3dc, emissiveIntensity:1.4});
+  for (const rm of ROOMS) {
+    for (const [x1,y1,x2,y2] of [rm.r, ...(rm.extra||[])]) {
+      const c = new THREE.Mesh(new THREE.PlaneGeometry((x2-x1)*S, (y2-y1)*S), cm);
+      c.rotation.x = Math.PI/2; c.position.set(X((x1+x2)/2), H_FULL - 0.002, Z((y1+y2)/2)); ceil.add(c);
+    }
+    const [x1,y1,x2,y2] = rm.r, cx = X((x1+x2)/2), cz = Z((y1+y2)/2);
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .03, 20), em); d.position.set(cx, H_FULL - .02, cz); ceil.add(d);
+    const L = new THREE.PointLight(0xffe9cc, rm.n === 'Sacada' ? .15 : .35, 6.5, 2); L.position.set(cx, H_FULL - .25, cz); lamps.add(L);
+  }
+}
+function updateCeil(){ ceil.visible = realistic && mode === 'walk' && wallH === H_FULL; }
+let envTex = null;
+const pmrem = new THREE.PMREMGenerator(renderer);
+function setRealistic(on){
+  realistic = on; press(bReal, on);
+  if (on && !envTex) envTex = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+  renderer.toneMapping = on ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+  renderer.toneMappingExposure = on ? .82 : 1;
+  scene.environment = on ? envTex : null;
+  scene.background = on ? skyTex : null;
+  hemi.intensity = on ? .12 : .75;
+  sun.intensity = on ? 1.6 : .85;
+  sun.color.setHex(on ? 0xffe8c8 : 0xfff4e0);
+  for (const m of floorList) { m.roughness = on ? (m.map.image.width === 512 ? .42 : .22) : (m.map.image.width === 512 ? .7 : .5); }
+  mat.glass.opacity = on ? .16 : .32; mat.glass.metalness = on ? .6 : .1;
+  outside.visible = lamps.visible = on;
+  buildWalls(); updateCeil();
+  scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; if (m.isMeshStandardMaterial && !m.emissiveMap) m.envMapIntensity = floorList.includes(m) ? .6 : .38; }); });
+  try { localStorage.setItem('maqueteAp.realista', on ? '1' : ''); } catch(e){}
+}
 // box do banheiro (piso)
 box(84,328,158,488,0,0.03,mat.grey,scene,false);
 
@@ -548,15 +659,17 @@ controls.addEventListener('start', () => { userMoved = true; anim = null; });
 
 // ---------- botões gerais ----------
 const press = (b, on) => b.setAttribute('aria-pressed', on);
+const bReal = $('bReal');
+bReal.onclick = () => setRealistic(!realistic);
 const bView = $('bView'), bWalls = $('bWalls'), bDims = $('bDims'), bFurn = $('bFurn'), bSpin = $('bSpin'), bClean = $('bClean'), bMore = $('bMore'), more = $('more');
 const tHint = $('tHint');
-const HINTS = {orbit:'Arraste para girar · pinça para aproximar', walk:'Controle para andar · arraste a tela para olhar', edit:'Toque num móvel e arraste para mover'};
+const HINTS = {orbit:'Arraste para girar · pinça para aproximar', walk:'Controle para andar · arraste a tela para olhar', edit:'Toque num móvel e arraste para mover', paint:'Toque nas paredes · arraste para girar'};
 function setTopView(on){
   topView = on; press(bView, on);
   bView.querySelector('span').textContent = on ? 'Ver em 3D' : 'Planta';
 }
 bView.onclick = () => { setTopView(!topView); flyTo(); };
-function setWalls(h){ wallH = h; press(bWalls, h === H_LOW); buildWalls(); }
+function setWalls(h){ wallH = h; press(bWalls, h === H_LOW); buildWalls(); updateCeil(); }
 bWalls.onclick = () => setWalls(wallH === H_FULL ? H_LOW : H_FULL);
 bDims.onclick = () => { const on = bDims.getAttribute('aria-pressed') !== 'true'; press(bDims, on); lbWrap.classList.toggle('hide-dims', !on); };
 bFurn.onclick = () => { furn.visible = !furn.visible; press(bFurn, furn.visible); };
@@ -602,6 +715,7 @@ function setMode(m){
   const prev = mode; if (prev === m) return;
   if (prev === 'edit') { select(null); controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE; controls.touches.ONE = THREE.TOUCH.ROTATE; controls.enableRotate = true; }
   if (prev === 'walk') { controls.enabled = true; camera.fov = 40; resetJoy(); }
+  if (prev === 'paint') clearFaces();
   mode = m; document.body.dataset.mode = m; tHint.textContent = HINTS[m];
   more.hidden = true;
   if (m === 'walk') {
@@ -616,10 +730,15 @@ function setMode(m){
     controls.autoRotate = false; press(bSpin, false);
     controls.mouseButtons.LEFT = THREE.MOUSE.PAN; controls.touches.ONE = THREE.TOUCH.PAN; controls.enableRotate = false;
     curRoom = null; setRoom(all); setTopView(true);
+  } else if (m === 'paint') {
+    saved.walls = wallH; if (wallH !== H_FULL) setWalls(H_FULL);
+    controls.autoRotate = false; press(bSpin, false);
+    curRoom = null; setRoom(all); setTopView(false); updatePaintUI();
   } else {
-    if (prev === 'walk' && saved.walls !== wallH) setWalls(saved.walls);
+    if ((prev === 'walk' || prev === 'paint') && saved.walls !== wallH) setWalls(saved.walls);
     setRoom(all); curRoom = null;
   }
+  updateCeil();
   resize(true);
   if (m !== 'walk') flyTo();
 }
@@ -627,6 +746,8 @@ $('bWalk').onclick = () => setMode('walk');
 $('wExit').onclick = () => setMode('orbit');
 $('bEdit').onclick = () => setMode('edit');
 $('eDone').onclick = () => { setTopView(false); setMode('orbit'); };
+$('bPaint').onclick = () => setMode('paint');
+$('pDone').onclick = () => setMode('orbit');
 
 // ---------- passeio em primeira pessoa ----------
 const walker = {x:0, z:0, yaw:0, pitch:0, jx:0, jy:0, keys:new Set()};
@@ -807,13 +928,76 @@ $('cat').onclick = e => {
   save(); catSheet.hidden = true;
 };
 const dlg = $('dlg');
-$('eReset').onclick = () => { dlg.hidden = false; $('dYes').focus(); };
-$('dNo').onclick = () => { dlg.hidden = true; };
-$('dYes').onclick = () => {
+let dlgAct = null;
+function ask(msg, act){ $('dMsg').textContent = msg; dlgAct = act; dlg.hidden = false; $('dYes').focus(); }
+$('eReset').onclick = () => ask('Voltar todos os móveis para a posição original da planta? As suas mudanças serão perdidas.', () => {
   pushUndo(); select(null); buildFurniture(structuredClone(DEFAULT));
   try { localStorage.removeItem(KEY); } catch(e){}
-  dlg.hidden = true;
+});
+$('dNo').onclick = () => { dlg.hidden = true; };
+$('dYes').onclick = () => { dlg.hidden = true; if (dlgAct) dlgAct(); dlgAct = null; };
+
+// ---------- pintura de paredes ----------
+selFaces = new Set();
+const INKS = [['#f4f2ee','Branco gelo'],['#ffffff','Branco'],['#efe6d6','Areia'],['#e6d3b3','Bege'],['#c9b79c','Fendi'],['#b5aa9a','Greige'],['#a3a3a0','Cinza'],['#6f7376','Grafite'],['#3e4347','Chumbo'],['#c7d3c0','Sálvia clara'],['#8fa58a','Sálvia'],['#55705c','Verde musgo'],['#c9dbe6','Azul céu'],['#7fa1bb','Azul'],['#2f4a63','Azul petróleo'],['#e7c2b4','Rosa queimado'],['#c9785b','Terracota'],['#e8c86e','Amarelo'],['#a99ab8','Lavanda']];
+const pCol = $('pCol'), pName = $('pName'), pUndo = $('pUndo');
+pCol.innerHTML = INKS.map(([c,n]) => `<button data-c="${c}" style="background:${c}" aria-label="${n}" title="${n}"></button>`).join('') +
+  '<label class="cust" title="Outra cor"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><input type="color" id="pCustom" aria-label="Escolher outra cor" value="#c9785b"></label>';
+const pUndoStack = [];
+function savePaint(){ try { localStorage.setItem(KEYP, JSON.stringify(paint)); } catch(e){} }
+function pPush(){ pUndoStack.push(JSON.stringify(paint)); if (pUndoStack.length > 40) pUndoStack.shift(); pUndo.disabled = false; }
+function applyPaint(){ for (const id in faceMats) faceMats[id].color.set(paint[id] || WALL_C); savePaint(); updatePaintUI(); }
+const parseFace = id => { const m = /^(\d+)([+-])(-?\d+)$/.exec(id); return {wi:+m[1], side:m[2], room:+m[3]}; };
+function faceName(id){
+  const f = parseFace(id);
+  if (f.room < 0) return 'Fachada (lado de fora)';
+  const [x1,y1,x2,y2] = WALLS[f.wi], horiz = y1 === y2;
+  const dir = horiz ? (f.side === '+' ? 'de cima' : 'de baixo') : (f.side === '+' ? 'da esquerda' : 'da direita');
+  return `${ROOMS[f.room].n} · parede ${dir}`;
+}
+function updatePaintUI(){
+  const n = selFaces.size;
+  pName.textContent = n === 0 ? 'Toque nas paredes' : n === 1 ? faceName([...selFaces][0]) : `${n} paredes selecionadas`;
+  const sm = document.createElement('small');
+  sm.textContent = n === 0 ? 'Toque de novo para tirar da seleção · depois escolha a cor' : 'Escolha a cor abaixo';
+  pName.append(sm);
+  $('pClear').disabled = $('pOrig').disabled = !n;
+  const cols = new Set([...selFaces].map(id => paint[id] || WALL_C));
+  for (const b of pCol.querySelectorAll('button')) b.classList.toggle('on', cols.size === 1 && cols.has(b.dataset.c));
+}
+function toggleFace(id){
+  if (selFaces.has(id)) { selFaces.delete(id); faceMat(id).emissive.setHex(0); }
+  else { selFaces.add(id); faceMat(id).emissive.setHex(0x4a4200); }
+  updatePaintUI();
+}
+function clearFaces(){ for (const id of selFaces) faceMat(id).emissive.setHex(0); selFaces.clear(); updatePaintUI(); }
+function paintSel(c){
+  if (!selFaces.size) { pName.firstChild.textContent = 'Selecione uma parede primeiro'; return; }
+  pPush(); for (const id of selFaces) { if (c) paint[id] = c; else delete paint[id]; } applyPaint();
+}
+pCol.onclick = e => { const c = e.target.dataset && e.target.dataset.c; if (c) paintSel(c); };
+$('pCustom').addEventListener('input', e => paintSel(e.target.value));
+$('pOrig').onclick = () => paintSel(null);
+$('pClear').onclick = clearFaces;
+$('pRoom').onclick = () => {
+  let room = curRoom ? ROOMS.indexOf(curRoom) : null;
+  if (room === null && selFaces.size) room = parseFace([...selFaces].pop()).room;
+  if (room === null || room < 0) { pName.firstChild.textContent = 'Toque numa parede ou escolha um cômodo'; return; }
+  for (const id in faceMats) if (parseFace(id).room === room && !selFaces.has(id)) toggleFace(id);
 };
+pUndo.onclick = () => { const s = pUndoStack.pop(); if (!s) return; paint = JSON.parse(s); applyPaint(); pUndo.disabled = !pUndoStack.length; };
+$('pReset').onclick = () => ask('Tirar a cor de todas as paredes e voltar ao branco original?', () => { pPush(); paint = {}; applyPaint(); });
+let ptap = null;
+canvas.addEventListener('pointerdown', e => { if (mode === 'paint' && e.isPrimary) ptap = {x:e.clientX, y:e.clientY, t:performance.now()}; });
+canvas.addEventListener('pointerup', e => {
+  if (mode !== 'paint' || !ptap || !e.isPrimary) return;
+  const ok = Math.hypot(e.clientX - ptap.x, e.clientY - ptap.y) < 8 && performance.now() - ptap.t < 500; ptap = null;
+  if (!ok) return;
+  setPointer(e);
+  const h = ray.intersectObjects(wallGroup.children, false).find(h => h.object.userData.faces);
+  const id = h && h.object.userData.faces[h.face.materialIndex];
+  if (id) toggleFace(id);
+});
 
 // ---------- tela e loop ----------
 function resize(force){
@@ -828,6 +1012,7 @@ function resize(force){
 const ro = new ResizeObserver(() => resize()); ro.observe(main); ro.observe(dockUI);
 if (Math.min(innerWidth, innerHeight) < 600) { sun.shadow.mapSize.set(1024, 1024); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); }
 resize(); snap();
+try { if (localStorage.getItem('maqueteAp.realista') === '1') setRealistic(true); } catch(e){}
 $('load').remove();
 let last = performance.now();
 function loop(now){
